@@ -33,8 +33,8 @@ def _meter_reader():
 
 def _headers_with_parent():
     root = trace.get_tracer("t").start_span("root")
-    from a2a_t.observability.propagation import traceparent_from_span_context
-    tp = traceparent_from_span_context(root.get_span_context())
+    from a2a_t.observability.propagation import _traceparent_from_span_context
+    tp = _traceparent_from_span_context(root.get_span_context())
     return {"traceparent": tp}, root.get_span_context()
 
 

@@ -53,14 +53,14 @@ class A2ATSpan:
         self._context = context
         self._parent_traceparent = parent_traceparent
         # link_traceparents 预解析为 Link 列表（非法项忽略）
-        from a2a_t.observability.propagation import span_context_from_traceparent
+        from a2a_t.observability.propagation import _span_context_from_traceparent
 
         self._links: list[Any] = []
         if _otel_compat.is_enabled():
             from opentelemetry.trace import Link
 
             for tp in link_traceparents:
-                sc = span_context_from_traceparent(tp)
+                sc = _span_context_from_traceparent(tp)
                 if sc is not None:
                     self._links.append(Link(sc))
         self._span: Any = None
@@ -148,12 +148,12 @@ class A2ATSpan:
 
     @property
     def traceparent(self) -> str | None:
-        from a2a_t.observability.propagation import traceparent_from_span_context
+        from a2a_t.observability.propagation import _traceparent_from_span_context
 
         if self._span is None:
             return None
         try:
-            return traceparent_from_span_context(self._span.get_span_context())
+            return _traceparent_from_span_context(self._span.get_span_context())
         except Exception:  # noqa: BLE001
             return None
 
@@ -161,9 +161,9 @@ class A2ATSpan:
         """LINK by traceparent string（激活前入列表；激活后 add_link；已 end 忽略）。"""
         if self._ended:
             return
-        from a2a_t.observability.propagation import span_context_from_traceparent
+        from a2a_t.observability.propagation import _span_context_from_traceparent
 
-        sc = span_context_from_traceparent(traceparent)
+        sc = _span_context_from_traceparent(traceparent)
         if sc is None:
             return
         if self._span is not None:

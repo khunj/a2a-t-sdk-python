@@ -23,7 +23,7 @@ CLIENT entry spans, per-event spans and traceparent injection into the request h
 (via ``service_parameters``). No interceptors and no manual OTel setup.
 
 Scenarios: ``--scenario=native`` (pure a2a-python flow) / ``--scenario=a2at``
-(A2ATClient template generation + ``trace_facade`` L4 span, opt-in).
+(A2ATClient template generation + ``_trace_facade`` L4 span, opt-in).
 """
 
 from __future__ import annotations
@@ -80,12 +80,12 @@ async def run(scenario: str) -> None:
 
         install_mock_llm_if_needed(env_path=Path.cwd() / ".env")
         from a2a_t.client.a2at_client import A2ATClient
-        from a2a_t.observability import trace_facade
+        from a2a_t.observability.sdk_trace import _trace_facade
 
         # Idempotent auto-config (Console/OTLP from env): needed here because the L4
         # facade span below runs BEFORE the first A2A call would auto-configure OTel.
         setup()
-        prompt_client = trace_facade(A2ATClient(env_path=Path.cwd() / ".env"))  # L4 Span, opt-in
+        prompt_client = _trace_facade(A2ATClient(env_path=Path.cwd() / ".env"))  # L4 Span, opt-in
         result = prompt_client.generate_task_prompt(_SAMPLE_INPUT)
         if not result.success:
             raise SystemExit(f"prompt generation failed: {result.failure}")

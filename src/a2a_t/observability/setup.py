@@ -49,8 +49,8 @@ logger = logging.getLogger("a2at.observability")
 _otel_configured = False
 _OTLP_LOG_HANDLER_ATTACHED = False
 _SDK_AVAILABLE: bool | None = None
-# Providers installed by THIS module (spec E3): flush()/shutdown() consume this
-# registry only — user-installed providers are never touched, and shutdown()
+# Providers installed by THIS module (spec E3): _flush()/_shutdown() consume this
+# registry only — user-installed providers are never touched, and _shutdown()
 # clearing it makes the lifecycle idempotent.
 _INSTALLED_PROVIDERS: list[Any] = []
 
@@ -166,7 +166,7 @@ def setup(
     _do_setup(endpoint=endpoint, service_name=service_name, protocol=protocol)
 
 
-def flush(timeout_seconds: int = 5) -> None:
+def _flush(timeout_seconds: int = 5) -> None:
     """Flush all SDK-installed providers (trace/meter/log); user-installed untouched.
 
     Failure to flush one provider is logged and does not block the others —
@@ -180,7 +180,7 @@ def flush(timeout_seconds: int = 5) -> None:
             logger.warning("a2at: flush failed", exc_info=True)
 
 
-def shutdown() -> None:
+def _shutdown() -> None:
     """Shut down all SDK-installed providers; idempotent; user-installed untouched."""
     for provider in list(_INSTALLED_PROVIDERS):
         try:
@@ -241,7 +241,7 @@ def _do_setup(
         )
 
         # Step 3: Providers (per-signal) — each install lands in the registry so
-        # flush()/shutdown() manage exactly what WE installed (spec E3).
+        # _flush()/_shutdown() manage exactly what WE installed (spec E3).
         # Spec F: the optional sampler / instrumentation-scope allowlist applies
         # ONLY to this SDK-installed provider (user providers: untouched).
         if span_exporter is not None and _otel_compat.is_trace_enabled():

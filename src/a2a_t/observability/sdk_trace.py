@@ -1,21 +1,4 @@
-# Copyright (c) 2026 Huawei Technologies Co., Ltd.
-# All Rights Reserved.
-#
-# SPDX-License-Identifier: Apache-2.0
-#
-#    Licensed under the Apache License, Version 2.0 (the "License"); you may
-#    not use this file except in compliance with the License. You may obtain
-#    a copy of the License at
-#
-#         http://www.apache.org/licenses/LICENSE-2.0
-#
-#    Unless required by applicable law or agreed to in writing, software
-#    distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
-#    WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
-#    License for the specific language governing permissions and limitations
-#    under the License.
-
-"""trace_facade: opt-in instance-level wrapping of SDK/business facades (L4 spans).
+"""_trace_facade: opt-in instance-level wrapping of SDK/business facades (L4 spans).
 
 Wraps public methods on the INSTANCE (setattr on the object, not the class) so neither the
 class definition nor the SDK source is modified. Coroutine functions get an async wrapper
@@ -77,7 +60,7 @@ def _wrap_asyncgen(name: str, role: str, original: Any) -> Any:
     return wrapper
 
 
-def trace_facade(obj: Any, *, role: str | None = None, methods: Iterable[str] | None = None) -> Any:
+def _trace_facade(obj: Any, *, role: str | None = None, methods: Iterable[str] | None = None) -> Any:
     """Wrap public methods of obj with a2at.sdk.{role}.{method} INTERNAL spans; returns obj."""
     resolved_role = role or _guess_role(obj)
     cls = type(obj)

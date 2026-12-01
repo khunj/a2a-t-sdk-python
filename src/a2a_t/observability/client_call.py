@@ -95,12 +95,12 @@ def a2at_client_call(
         activation: Any = nullcontext()
         if _otel_compat.is_trace_enabled() and resolved_config.trace_enabled:
             try:
-                from a2a_t.observability.propagation import context_from_traceparent
+                from a2a_t.observability.propagation import _context_from_traceparent
 
                 parent: Any | None = None
                 existing = owned_headers.get("traceparent")
                 if existing:
-                    parent = context_from_traceparent(existing)  # 非法 → None
+                    parent = _context_from_traceparent(existing)  # 非法 → None
                 fields = ClientCallFields(
                     operation=operation, task_id=task_id, context_id=context_id,
                     message_id=message_id, role=role, extensions=extensions,

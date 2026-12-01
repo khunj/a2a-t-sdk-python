@@ -578,7 +578,7 @@ def test_flush_force_flushes_all_sdk_installed_providers(monkeypatch: pytest.Mon
     """E3: flush() force-flushes every SDK-installed provider (trace/meter/log), millis-converted."""
     _setup_with_console_sink(monkeypatch)
     setup_module = importlib.import_module("a2a_t.observability.setup")
-    from a2a_t.observability.setup import flush
+    from a2a_t.observability.setup import _flush
 
     installed = list(setup_module._INSTALLED_PROVIDERS)
     assert len(installed) == 3  # trace + meter + log
@@ -589,20 +589,20 @@ def test_flush_force_flushes_all_sdk_installed_providers(monkeypatch: pytest.Mon
         monkeypatch.setattr(provider, "force_flush", spy)
         spies.append(spy)
 
-    flush(timeout_seconds=3)
+    _flush(timeout_seconds=3)
     assert [spy.calls for spy in spies] == [[3000], [3000], [3000]]
 
 
 def test_flush_noop_without_sdk_providers_and_user_untouched(monkeypatch: pytest.MonkeyPatch) -> None:
     """E3: with no SDK-installed providers flush() is a no-op; a user provider is never flushed."""
-    from a2a_t.observability.setup import flush
+    from a2a_t.observability.setup import _flush
 
     user_tp = TracerProvider()
     spy = _FlushSpy(user_tp)
     monkeypatch.setattr(user_tp, "force_flush", spy)
     trace.set_tracer_provider(user_tp)
 
-    flush(timeout_seconds=1)
+    _flush(timeout_seconds=1)
 
     assert spy.calls == []
 
@@ -611,7 +611,7 @@ def test_shutdown_closes_each_provider_once_and_is_idempotent(monkeypatch: pytes
     """E3: shutdown() closes every SDK-installed provider exactly once; second call is a no-op."""
     _setup_with_console_sink(monkeypatch)
     setup_module = importlib.import_module("a2a_t.observability.setup")
-    from a2a_t.observability.setup import shutdown
+    from a2a_t.observability.setup import _shutdown
 
     spies: list[_ShutdownSpy] = []
     for provider in list(setup_module._INSTALLED_PROVIDERS):
@@ -619,11 +619,11 @@ def test_shutdown_closes_each_provider_once_and_is_idempotent(monkeypatch: pytes
         monkeypatch.setattr(provider, "shutdown", spy)
         spies.append(spy)
 
-    shutdown()
+    _shutdown()
     assert [spy.calls for spy in spies] == [1, 1, 1]
     assert setup_module._INSTALLED_PROVIDERS == []
 
-    shutdown()  # idempotent: registry already empty → nothing closed a second time
+    _shutdown()  # idempotent: registry already empty → nothing closed a second time
     assert [spy.calls for spy in spies] == [1, 1, 1]
 
 
@@ -633,15 +633,15 @@ def test_shutdown_leaves_user_provider_functional() -> None:
 
     from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 
-    from a2a_t.observability.setup import shutdown
+    from a2a_t.observability.setup import _shutdown
 
     sink = io.StringIO()
     user_tp = TracerProvider()
     user_tp.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter(out=sink)))
     trace.set_tracer_provider(user_tp)  # also makes SDK auto-config skip
 
-    shutdown()
-    shutdown()  # idempotent
+    _shutdown()
+    _shutdown()  # idempotent
 
     with user_tp.get_tracer("user").start_as_current_span("user-span") as span:
         span.set_attribute("user.alive", "yes")
@@ -846,12 +846,12 @@ class TestMasterSwitchAllSignals:
         assert len(_metric_points(reader, METRIC_NEGOTIATION_TOTAL_ROUNDS)) == 1
 
     def test_master_off_facade_noop(self, monkeypatch) -> None:
-        """E6: _ENABLED=false → trace_facade 包装的方法不产生任何 span。"""
+        """E6: _ENABLED=false → _trace_facade 包装的方法不产生任何 span。"""
         from opentelemetry.sdk.trace.export import SimpleSpanProcessor
         from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
         from a2a_t.observability import _otel_compat
-        from a2a_t.observability.sdk_trace import trace_facade
+        from a2a_t.observability.sdk_trace import _trace_facade
 
         exporter = InMemorySpanExporter()
         trace.set_tracer_provider(TracerProvider())
@@ -862,12 +862,12 @@ class TestMasterSwitchAllSignals:
                 return "ok"
 
         monkeypatch.setattr(_otel_compat, "_ENABLED", False)
-        assert trace_facade(_Facade()).run() == "ok"  # 调用照常，不抛错
+        assert _trace_facade(_Facade()).run() == "ok"  # 调用照常，不抛错
         assert exporter.get_finished_spans() == ()
 
         # 控制组：总开关打开 → 恰好 1 个 span
         monkeypatch.setattr(_otel_compat, "_ENABLED", True)
-        assert trace_facade(_Facade()).run() == "ok"
+        assert _trace_facade(_Facade()).run() == "ok"
         assert len(exporter.get_finished_spans()) == 1
 
 
@@ -939,9 +939,9 @@ class TestSamplerAndScope:
             pass
 
         # _do_setup installs a BatchSpanProcessor: force-flush before asserting.
-        from a2a_t.observability.setup import flush
+        from a2a_t.observability.setup import _flush
 
-        flush()
+        _flush()
         names = [span.name for span in exporter.get_finished_spans()]
         assert "sdk-span" in names  # allowlist 内 → 采样
         assert "third-party-span" not in names  # allowlist 外 → 采样掉

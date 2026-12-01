@@ -79,9 +79,9 @@ def _sc(sampled: bool) -> SpanContext:
 
 class TestSpanContextFromTraceparent:
     def test_valid(self):
-        from a2a_t.observability.propagation import span_context_from_traceparent
+        from a2a_t.observability.propagation import _span_context_from_traceparent
         tp = "00-abcdef0123456789abcdef0123456789-1234567890abcdef-01"
-        sc = span_context_from_traceparent(tp)
+        sc = _span_context_from_traceparent(tp)
         assert sc is not None
         assert sc.trace_id == 0xABCDEF0123456789ABCDEF0123456789
         assert sc.span_id == 0x1234567890ABCDEF
@@ -98,40 +98,40 @@ class TestSpanContextFromTraceparent:
         "00-abcdef0123456789abcdef01234567zz-1234567890abcdef-01",       # 非十六进制
     ])
     def test_invalid_returns_none(self, bad):
-        from a2a_t.observability.propagation import span_context_from_traceparent
-        assert span_context_from_traceparent(bad) is None
+        from a2a_t.observability.propagation import _span_context_from_traceparent
+        assert _span_context_from_traceparent(bad) is None
 
 
 class TestTraceparentRoundTrip:
     @pytest.mark.parametrize("sampled", [True, False])
     def test_flags_preserved(self, sampled):
         from a2a_t.observability.propagation import (
-            span_context_from_traceparent,
-            traceparent_from_span_context,
+            _span_context_from_traceparent,
+            _traceparent_from_span_context,
         )
-        tp = traceparent_from_span_context(_sc(sampled))
+        tp = _traceparent_from_span_context(_sc(sampled))
         assert tp is not None
         assert tp.endswith("-01" if sampled else "-00")   # flags 不硬编码
-        back = span_context_from_traceparent(tp)
+        back = _span_context_from_traceparent(tp)
         assert back.trace_id == _sc(sampled).trace_id
         assert back.trace_flags.sampled == sampled
 
 
 class TestContextFromTraceparent:
     def test_yields_working_parent(self, tracer_provider: TracerProvider):
-        # context_from_traceparent 的产物可直接当 start_span 的 parent
+        # _context_from_traceparent 的产物可直接当 start_span 的 parent
         # (needs the fixture: tests/observability/conftest.py resets the OTel
         # tracer-provider global before every test)
         from opentelemetry import trace as otel_trace
 
-        from a2a_t.observability.propagation import context_from_traceparent, traceparent_from_span_context
-        tp = traceparent_from_span_context(_sc(True))
-        ctx = context_from_traceparent(tp)
+        from a2a_t.observability.propagation import _context_from_traceparent, _traceparent_from_span_context
+        tp = _traceparent_from_span_context(_sc(True))
+        ctx = _context_from_traceparent(tp)
         assert ctx is not None
         child = otel_trace.get_tracer("t").start_span("child", context=ctx)
         assert child.parent is not None
         assert child.parent.span_id == _sc(True).span_id
 
     def test_invalid_returns_none(self):
-        from a2a_t.observability.propagation import context_from_traceparent
-        assert context_from_traceparent("garbage") is None
+        from a2a_t.observability.propagation import _context_from_traceparent
+        assert _context_from_traceparent("garbage") is None
