@@ -43,13 +43,13 @@ class A2ATCurrentSpan:
 
     @property
     def traceparent(self) -> str | None:
-        from a2a_t.observability.propagation import traceparent_from_span_context
+        from a2a_t.observability.propagation import _traceparent_from_span_context
 
         span = self._span
         if span is None:
             return None
         try:
-            return traceparent_from_span_context(span.get_span_context())
+            return _traceparent_from_span_context(span.get_span_context())
         except Exception:  # noqa: BLE001
             return None
 

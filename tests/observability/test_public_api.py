@@ -1,10 +1,11 @@
-"""Public API contract for a2a_t.observability (spec §5.1) + no-a2a-import guard.
+"""Public API contract for a2a_t.observability + no-a2a-import guard.
 
 Two invariants:
 
-1. Export completeness: the package exports exactly the spec §5.1 public API —
-   every expected symbol is present, and ``__all__`` set-equals the expected
-   set, so a stray export (nothing more) or a missing one (nothing less) fails.
+1. Export completeness: the package exports exactly the contracted public API
+   (see ``EXPECTED_EXPORTS``) — every expected symbol is present, and ``__all__``
+   set-equals the expected set, so a stray export (nothing more) or a missing
+   one (nothing less) fails.
 
 2. No-a2a-import guard: the observability tree is structural — modules must not
    import ``a2a``/``a2a.*`` (``a2a_t`` is fine). v3 architecture decision: the
@@ -39,24 +40,26 @@ _A2A_IMPORT_EXEMPT = {
     "server/handler_decorator.py",
 }
 
-#: spec §5.1: 12 APIs + 17 A2A-T constants + 6 GenAI constants; batch-1 adds 5
-#: (a2at_client_call + traceparent interop, spec §3.1 A1 / B1 / B2); batch-3 adds
-#: 6 (flush/shutdown lifecycle + otel_status diagnostics, spec E3+E4; wrap_client
-#: + instrument_httpx, spec A2+D2) → 45 names.
+#: The deliberate 17-name public surface. Originally the spec §5.1 set grew to
+#: 45 exports across batches 1-3; the API was then shrunk to the irreplaceable
+#: core: ATTR_* constants stay in ``attributes`` (span output, not user API),
+#: traceparent interop converters became ``propagation._*`` (users use
+#: ``A2ATSpan(parent_traceparent=...)`` / ``.traceparent``), ``trace_facade``
+#: became ``sdk_trace._trace_facade``, and ``flush``/``shutdown`` became
+#: ``setup._flush``/``_shutdown`` (OTel atexit owns the lifecycle;
+#: ``otel_status`` stays public for diagnostics).
 EXPECTED_EXPORTS: frozenset[str] = frozenset(
     {
         # OTel configuration
         "setup",
         "is_otel_configured",
-        # Lifecycle + status diagnostics (batch-3, spec E3+E4)
-        "flush",
-        "shutdown",
+        # Status diagnostics (spec E4)
         "otel_status",
         "OtelStatus",
         # Integration
         "register_client_factory",
         "A2ATRequestHandlerDecorator",
-        # Integration helpers (batch-3, spec A2+D2)
+        # Integration helpers (spec A2+D2)
         "wrap_client",
         "instrument_httpx",
         # Current span
@@ -64,51 +67,21 @@ EXPECTED_EXPORTS: frozenset[str] = frozenset(
         "A2ATCurrentSpan",
         # Manual span
         "A2ATSpan",
-        # Facade tracing
-        "trace_facade",
+        # Transport-agnostic client call (spec A1)
+        "a2at_client_call",
+        "A2ATClientCall",
         # Propagation
         "inject_traceparent",
         "extract_trace_context",
         "TRACEPARENT_HEADER",
-        # W3C traceparent interop (batch-1)
-        "span_context_from_traceparent",
-        "traceparent_from_span_context",
-        "context_from_traceparent",
-        # Transport-agnostic client call (batch-1)
-        "a2at_client_call",
-        "A2ATClientCall",
         # Configuration
         "A2ATObservabilityConfig",
-        # A2A-T attribute constants (17)
-        "ATTR_EXTENSION_NAME",
-        "ATTR_TASK_ID",
-        "ATTR_TASK_STATUS",
-        "ATTR_TASK_TYPE",
-        "ATTR_NEGOTIATION_ID",
-        "ATTR_NEGOTIATION_ROUND",
-        "ATTR_NEGOTIATION_MAX_ROUNDS",
-        "ATTR_NEGOTIATION_PERFORMATIVE",
-        "ATTR_NEGOTIATION_TOTAL_ROUNDS",
-        "ATTR_NOTIFICATION_TOPIC",
-        "ATTR_STREAMING_EVENT_KIND",
-        "ATTR_PUSH_NOTIFICATION_URL",
-        "ATTR_AUTHORIZATION_POLICY_OPERATION_TYPE",
-        "ATTR_GEN_AI_OPERATION_NAME",
-        "ATTR_GEN_AI_CONVERSATION_ID",
-        "ATTR_STREAMING",
-        # GenAI attribute constants (6)
-        "ATTR_GEN_AI_USAGE_INPUT_TOKENS",
-        "ATTR_GEN_AI_USAGE_OUTPUT_TOKENS",
-        "ATTR_GEN_AI_REQUEST_MODEL",
-        "ATTR_GEN_AI_RESPONSE_MODEL",
-        "ATTR_GEN_AI_TOKEN_TYPE",
-        "ATTR_GEN_AI_PROVIDER_NAME",
     }
 )
 
 
 def test_export_set_equals_spec_5_1() -> None:
-    """``__all__`` carries exactly the spec §5.1 symbols — nothing more, nothing less."""
+    """``__all__`` carries exactly the contracted symbols — nothing more, nothing less."""
     exported = set(observability.__all__)
     extra = exported - EXPECTED_EXPORTS
     missing = EXPECTED_EXPORTS - exported
@@ -160,7 +133,7 @@ def test_package_imports_without_a2a_sdk() -> None:
         "import sys\n"
         "sys.modules['a2a'] = None\n"  # None entry → any a2a import raises ImportError
         "import a2a_t.observability as obs\n"
-        "assert len(obs.__all__) == 45, obs.__all__\n"
+        "assert len(obs.__all__) == 17, obs.__all__\n"
         "assert obs.setup is not None and obs.current_span() is None\n"
         "print('a2a-blocked import ok')\n"
     )

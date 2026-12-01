@@ -1,4 +1,4 @@
-"""trace_facade: opt-in instance-level wrapping of SDK/business facades (L4 spans).
+"""_trace_facade: opt-in instance-level wrapping of SDK/business facades (L4 spans).
 
 Wraps public methods on the INSTANCE (setattr on the object, not the class) so neither the
 class definition nor the SDK source is modified. Coroutine functions get an async wrapper
@@ -60,7 +60,7 @@ def _wrap_asyncgen(name: str, role: str, original: Any) -> Any:
     return wrapper
 
 
-def trace_facade(obj: Any, *, role: str | None = None, methods: Iterable[str] | None = None) -> Any:
+def _trace_facade(obj: Any, *, role: str | None = None, methods: Iterable[str] | None = None) -> Any:
     """Wrap public methods of obj with a2at.sdk.{role}.{method} INTERNAL spans; returns obj."""
     resolved_role = role or _guess_role(obj)
     cls = type(obj)

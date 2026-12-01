@@ -655,9 +655,9 @@ class A2ATPushSenderDecorator:
                     current: Any = _otel_compat.get_current_span()
                     ctx = current.get_span_context() if current is not None else None
                     if ctx is not None and getattr(ctx, "is_valid", False):
-                        from a2a_t.observability.propagation import traceparent_from_span_context
+                        from a2a_t.observability.propagation import _traceparent_from_span_context
 
-                        tp = traceparent_from_span_context(ctx)
+                        tp = _traceparent_from_span_context(ctx)
                         if tp is not None and "traceparent" not in request.headers:
                             request.headers["traceparent"] = tp
                     # D1: also propagate a2at.task.id — the wrapped
@@ -898,9 +898,9 @@ class A2ATRequestHandlerDecorator:
         # Tier 2: state carrier (a2at.parent_traceparent, for non-HTTP inbound)
         tp = self._state_carrier_traceparent(context)
         if tp:
-            from a2a_t.observability.propagation import context_from_traceparent
+            from a2a_t.observability.propagation import _context_from_traceparent
 
-            parent = context_from_traceparent(tp)
+            parent = _context_from_traceparent(tp)
             if parent is not None:
                 return parent
 

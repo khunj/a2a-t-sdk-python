@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 from a2a_t.observability import _otel_compat
 from a2a_t.observability.client.transport_decorator import A2ATClientTransportDecorator
 from a2a_t.observability.config import A2ATObservabilityConfig
-from a2a_t.observability.propagation import traceparent_from_span_context
+from a2a_t.observability.propagation import _traceparent_from_span_context
 
 if TYPE_CHECKING:
     import httpx
@@ -99,7 +99,7 @@ def instrument_httpx(client: Any, *, header_name: str = "traceparent") -> Any:
                 current: Any = _otel_compat.get_current_span()
                 span_context = current.get_span_context() if current is not None else None
                 if span_context is not None and getattr(span_context, "is_valid", False):
-                    traceparent = traceparent_from_span_context(span_context)
+                    traceparent = _traceparent_from_span_context(span_context)
                     if traceparent is not None and header_name not in request.headers:
                         request.headers[header_name] = traceparent
             except Exception:  # noqa: BLE001 - injection never breaks the request

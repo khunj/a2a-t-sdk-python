@@ -116,8 +116,8 @@ from opentelemetry.trace import SpanContext
 
 
 def _tp_for(sc: SpanContext) -> str:
-    from a2a_t.observability.propagation import traceparent_from_span_context
-    tp = traceparent_from_span_context(sc)
+    from a2a_t.observability.propagation import _traceparent_from_span_context
+    tp = _traceparent_from_span_context(sc)
     assert tp is not None
     return tp
 

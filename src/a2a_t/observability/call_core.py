@@ -213,9 +213,9 @@ def inject_traceparent_from_span(headers: MutableMapping[str, str], span: Any) -
     if span is None or not _otel_compat.is_enabled():
         return
     try:
-        from a2a_t.observability.propagation import traceparent_from_span_context
+        from a2a_t.observability.propagation import _traceparent_from_span_context
 
-        tp = traceparent_from_span_context(span.get_span_context())
+        tp = _traceparent_from_span_context(span.get_span_context())
         if tp is not None:
             headers["traceparent"] = tp
     except Exception:  # noqa: BLE001

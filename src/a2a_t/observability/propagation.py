@@ -51,7 +51,7 @@ def extract_trace_context(headers: Mapping[str, str]) -> Any | None:
 _TRACEPARENT_RE = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
 
 
-def span_context_from_traceparent(traceparent: str) -> SpanContext | None:
+def _span_context_from_traceparent(traceparent: str) -> SpanContext | None:
     """Parse a W3C traceparent string into a SpanContext; None when invalid.
 
     严格校验：版本必须 00（ff 及未来版本保守拒绝）、分段长度、全零 ID、
@@ -72,7 +72,7 @@ def span_context_from_traceparent(traceparent: str) -> SpanContext | None:
                        trace_flags=TraceFlags(int(match.group(3), 16)))
 
 
-def traceparent_from_span_context(span_context: Any) -> str | None:
+def _traceparent_from_span_context(span_context: Any) -> str | None:
     """Serialize a SpanContext to traceparent; flags take the ACTUAL trace_flags."""
     if not _otel_compat.is_enabled() or span_context is None:
         return None
@@ -86,11 +86,11 @@ def traceparent_from_span_context(span_context: Any) -> str | None:
         return None
 
 
-def context_from_traceparent(traceparent: str) -> Context | None:
+def _context_from_traceparent(traceparent: str) -> Context | None:
     """Convenience: traceparent -> otel Context usable as start_span(context=...)."""
     if not _otel_compat.is_enabled():
         return None
-    span_context = span_context_from_traceparent(traceparent)
+    span_context = _span_context_from_traceparent(traceparent)
     if span_context is None:
         return None
     from opentelemetry.trace import NonRecordingSpan, set_span_in_context
@@ -105,7 +105,7 @@ def _coerce_parent_context(value: Any) -> Context | None:
     from opentelemetry.trace import SpanContext as OTelSpanContext
 
     if isinstance(value, str):
-        return context_from_traceparent(value)
+        return _context_from_traceparent(value)
     if isinstance(value, OTelSpanContext):
         from opentelemetry.trace import NonRecordingSpan, set_span_in_context
         return set_span_in_context(NonRecordingSpan(value))
